@@ -19,7 +19,7 @@ A free Windows 11 app that boosts your system volume from 100% up to 500%.
 
 ## Install
 
-1. Download `TMR Sound Booster.exe` from the [Releases page](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/releases).
+1. Download `TMR-Sound-Booster.exe` from the [Releases page](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/releases).
 2. Open it. The app is not code-signed, so Windows SmartScreen may warn you. If you trust the download, choose **More info**, then **Run anyway**.
 3. On the first run, the app offers to install its audio engine, [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). Choose **Yes**.
 4. When the setup asks which devices to use, tick your speakers or headphones.
@@ -45,7 +45,7 @@ A free Windows 11 app that boosts your system volume from 100% up to 500%.
 
 1. Choose **100%** in the app, then exit it from the tray.
 2. Uninstall **Equalizer APO** in Windows Settings, under **Apps > Installed apps**, and restart the PC.
-3. Delete `TMR Sound Booster.exe`.
+3. Delete `TMR-Sound-Booster.exe`.
 
 ## How it works
 

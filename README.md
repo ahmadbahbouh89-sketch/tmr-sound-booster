@@ -8,7 +8,7 @@ A free Windows 11 app that boosts your system volume from 100% up to 500%.
 
 **[Download TMR-Sound-Booster-Setup.exe](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/raw/main/downloads/TMR-Sound-Booster-Setup.exe)** (12 MB), or [the same setup as a zip](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/raw/main/downloads/TMR-Sound-Booster-Setup.zip).
 
-> **Beta:** this version has not been tested on a Windows 11 PC yet. Please report problems under [Issues](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/issues).
+> **Note:** this version has not been tested on a Windows 11 PC yet. Please report problems under [Issues](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/issues).
 
 ## Features
 

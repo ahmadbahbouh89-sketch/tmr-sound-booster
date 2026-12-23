@@ -4,6 +4,12 @@ A free Windows 11 app that boosts your system volume from 100% up to 500%.
 
 > **Warning:** High boost levels can distort the sound and can damage your speakers or your hearing. Start at 100% and raise the level slowly, especially with headphones.
 
+## Download
+
+**[Download TMR-Sound-Booster-Setup.exe](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/raw/main/downloads/TMR-Sound-Booster-Setup.exe)** (12 MB), or [the same setup as a zip](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/raw/main/downloads/TMR-Sound-Booster-Setup.zip).
+
+> **Beta:** this version has not been tested on a Windows 11 PC yet. Please report problems under [Issues](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/issues).
+
 ## Features
 
 - A slider from 100% to 500%, with buttons for 100, 200, 300, 400 and 500%
@@ -20,7 +26,7 @@ A free Windows 11 app that boosts your system volume from 100% up to 500%.
 
 ## Install
 
-1. Download `TMR-Sound-Booster-Setup.exe` from the [Releases page](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/releases).
+1. Download [`TMR-Sound-Booster-Setup.exe`](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/raw/main/downloads/TMR-Sound-Booster-Setup.exe).
 2. Open it. The setup is not code-signed, so Windows SmartScreen may warn you. If you trust the download, choose **More info**, then **Run anyway**.
 3. Choose **Install**. This installs the app and its audio engine, [Equalizer APO](https://sourceforge.net/projects/equalizerapo/).
 4. When a window lists your audio devices, tick the speakers or headphones you use and choose **OK**. A second window then tests them.
@@ -91,4 +97,4 @@ The script downloads the Equalizer APO 1.4.2 installer from SourceForge, checks 
 
 TMR Sound Booster is free software under the [GNU General Public License, version 2](LICENSE).
 
-The setup includes the unmodified installer of **Equalizer APO 1.4.2**, a separate program by Jonas Dahlinger, which is also licensed under the GPL, version 2. Its source code is attached to each release as `EqualizerAPO-1.4.2-source.zip`, and is also available from the [Equalizer APO project](https://sourceforge.net/p/equalizerapo/code/ci/1.4.2/tree/). This project is not affiliated with Equalizer APO.
+The setup includes the unmodified installer of **Equalizer APO 1.4.2**, a separate program by Jonas Dahlinger, which is also licensed under the GPL, version 2. Its source code is in this repository as [`EqualizerAPO-1.4.2-source.zip`](https://github.com/ahmadbahbouh89-sketch/tmr-sound-booster/raw/main/downloads/EqualizerAPO-1.4.2-source.zip), and is also available from the [Equalizer APO project](https://sourceforge.net/p/equalizerapo/code/ci/1.4.2/tree/). This project is not affiliated with Equalizer APO.

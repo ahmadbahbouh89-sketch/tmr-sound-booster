@@ -1,10 +1,140 @@
 using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Windows.Forms;
 using Microsoft.Win32;
+
+[assembly: AssemblyVersion("1.0.0.0")]
+
+// The user's choices, kept in HKEY_CURRENT_USER.
+static class Settings
+{
+    const string AppKey = @"HKEY_CURRENT_USER\Software\TMR Sound Booster";
+    const string RunKey = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run";
+    const string RunName = "TMR Sound Booster";
+
+    public static bool MinimizeToTray { get { return Get("MinimizeToTray", true); } set { Set("MinimizeToTray", value); } }
+    public static bool CloseToTray { get { return Get("CloseToTray", true); } set { Set("CloseToTray", value); } }
+    public static bool ShowSplash { get { return Get("ShowSplash", true); } set { Set("ShowSplash", value); } }
+    public static bool ResetOnExit { get { return Get("ResetOnExit", false); } set { Set("ResetOnExit", value); } }
+
+    public static bool StartWithWindows
+    {
+        get { return Registry.GetValue(RunKey, RunName, null) != null; }
+        set
+        {
+            if (value)
+            {
+                Registry.SetValue(RunKey, RunName, "\"" + Application.ExecutablePath + "\" --tray");
+                return;
+            }
+            using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                if (key != null) key.DeleteValue(RunName, false);
+        }
+    }
+
+    static bool Get(string name, bool fallback)
+    {
+        object value = Registry.GetValue(AppKey, name, null);
+        return value is int ? (int)value != 0 : fallback;
+    }
+
+    static void Set(string name, bool value) { Registry.SetValue(AppKey, name, value ? 1 : 0); }
+}
+
+class SettingsWindow : Form
+{
+    int nextTop = 15;
+
+    public SettingsWindow(Icon icon)
+    {
+        Text = "Settings";
+        Icon = icon;
+        StartPosition = FormStartPosition.CenterScreen;
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = MinimizeBox = ShowInTaskbar = false;
+        BackColor = Color.White;
+        Font = new Font("Segoe UI", 10);
+
+        AddOption("Start with Windows, hidden in the tray", Settings.StartWithWindows, delegate(bool on) { Settings.StartWithWindows = on; });
+        AddOption("Minimize to the tray", Settings.MinimizeToTray, delegate(bool on) { Settings.MinimizeToTray = on; });
+        AddOption("Close to the tray instead of exiting", Settings.CloseToTray, delegate(bool on) { Settings.CloseToTray = on; });
+        AddOption("Show the splash screen on startup", Settings.ShowSplash, delegate(bool on) { Settings.ShowSplash = on; });
+        AddOption("Reset the boost to 100% on exit", Settings.ResetOnExit, delegate(bool on) { Settings.ResetOnExit = on; });
+
+        Label version = new Label();
+        version.Text = "Version " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+        version.ForeColor = Color.DimGray;
+        version.SetBounds(15, nextTop + 14, 180, 25);
+        Button ok = new Button();
+        ok.Text = "OK";
+        ok.SetBounds(245, nextTop + 8, 80, 32);
+        ok.DialogResult = DialogResult.OK;
+        AcceptButton = CancelButton = ok;
+        Controls.Add(version);
+        Controls.Add(ok);
+        ClientSize = new Size(340, nextTop + 52);
+    }
+
+    void AddOption(string text, bool on, Action<bool> save)
+    {
+        CheckBox box = new CheckBox();
+        box.Text = text;
+        box.Checked = on;
+        box.SetBounds(15, nextTop, 315, 28);
+        box.CheckedChanged += delegate { save(box.Checked); };
+        Controls.Add(box);
+        nextTop += 32;
+    }
+}
+
+class SplashScreen : Form
+{
+    readonly Image logo;
+    readonly Timer timer = new Timer();
+
+    public SplashScreen()
+    {
+        using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo"))
+        using (Image image = Image.FromStream(stream))
+            logo = new Bitmap(image, 112, 112);
+        Text = "TMR Sound Booster";
+        FormBorderStyle = FormBorderStyle.None;
+        StartPosition = FormStartPosition.CenterScreen;
+        ShowInTaskbar = false;
+        TopMost = true;
+        DoubleBuffered = true;
+        BackColor = Color.White;
+        ClientSize = new Size(380, 230);
+        timer.Interval = 1500;
+        timer.Tick += delegate { Close(); };
+        Click += delegate { Close(); };
+        Shown += delegate { timer.Start(); };
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        e.Graphics.DrawImage(logo, (ClientSize.Width - logo.Width) / 2, 28);
+        using (Font font = new Font("Segoe UI", 18, FontStyle.Bold))
+        using (StringFormat center = new StringFormat { Alignment = StringAlignment.Center })
+            e.Graphics.DrawString(Text, font, Brushes.Black, new RectangleF(0, 158, ClientSize.Width, 45), center);
+        using (Pen border = new Pen(Color.Silver))
+            e.Graphics.DrawRectangle(border, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            timer.Dispose();
+            logo.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+}
 
 class SoundBooster : Form
 {
@@ -14,6 +144,37 @@ class SoundBooster : Form
 
     readonly NotifyIcon tray = new NotifyIcon();
     bool exiting;
+    bool startHidden;
+    SettingsWindow settingsWindow;
+
+    // Application.Run shows the main window; this keeps it hidden when Windows started the app.
+    protected override void SetVisibleCore(bool value)
+    {
+        if (startHidden)
+        {
+            startHidden = false;
+            value = false;
+            if (!IsHandleCreated) CreateHandle();
+        }
+        base.SetVisibleCore(value);
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (WindowState == FormWindowState.Minimized && Settings.MinimizeToTray) Hide();
+    }
+
+    void ShowSettings()
+    {
+        if (settingsWindow != null)
+        {
+            settingsWindow.Activate();
+            return;
+        }
+        using (settingsWindow = new SettingsWindow(Icon)) settingsWindow.ShowDialog();
+        settingsWindow = null;
+    }
 
     void ShowWindow()
     {
@@ -24,7 +185,7 @@ class SoundBooster : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (!exiting && e.CloseReason == CloseReason.UserClosing)
+        if (!exiting && e.CloseReason == CloseReason.UserClosing && Settings.CloseToTray)
         {
             e.Cancel = true;
             Hide();
@@ -34,12 +195,14 @@ class SoundBooster : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        if (Settings.ResetOnExit) slider.Value = slider.Minimum;
         tray.Dispose();
         base.OnFormClosed(e);
     }
 
-    SoundBooster(string dir)
+    SoundBooster(string dir, bool hidden)
     {
+        startHidden = hidden;
         boostFile = Path.Combine(dir, "soundbooster.txt");
         Text = "TMR Sound Booster";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -50,7 +213,7 @@ class SoundBooster : Form
         BackColor = Color.White;
         Font = new Font("Segoe UI", 10);
 
-        status.SetBounds(15, 15, 400, 35);
+        status.SetBounds(15, 15, 305, 35);
         status.Font = new Font("Segoe UI", 15, FontStyle.Bold);
         slider.SetBounds(8, 60, 414, 45);
         slider.Minimum = 100;
@@ -62,6 +225,11 @@ class SoundBooster : Form
         slider.ValueChanged += delegate { Apply(); };
         Controls.Add(status);
         Controls.Add(slider);
+        Button settings = new Button();
+        settings.Text = "Settings";
+        settings.SetBounds(325, 15, 90, 32);
+        settings.Click += delegate { ShowSettings(); };
+        Controls.Add(settings);
 
         for (int i = 0; i < 5; i++)
         {
@@ -76,6 +244,7 @@ class SoundBooster : Form
         tray.Text = "TMR Sound Booster";
         ContextMenuStrip menu = new ContextMenuStrip();
         menu.Items.Add("Open", null, delegate { ShowWindow(); });
+        menu.Items.Add("Settings", null, delegate { ShowSettings(); });
         menu.Items.Add("Exit", null, delegate { exiting = true; Close(); });
         tray.ContextMenuStrip = menu;
         tray.DoubleClick += delegate { ShowWindow(); };
@@ -106,23 +275,6 @@ class SoundBooster : Form
         catch (Exception) { status.Text = "Could not save. Move the slider again."; }
     }
 
-    static void InstallAudioEngine()
-    {
-        if (MessageBox.Show("First run: TMR Sound Booster needs to install its audio engine (Equalizer APO).\n\nDuring setup, tick your speakers or headphones. Restart the PC afterwards.\n\nInstall now?",
-            "TMR Sound Booster", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-        string setup = Path.Combine(Path.GetTempPath(), "SoundBooster-" + Guid.NewGuid().ToString("N") + ".exe");
-        try
-        {
-            using (Stream input = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("apo"))
-            using (FileStream output = File.Create(setup))
-                input.CopyTo(output);
-            using (Process p = Process.Start(setup)) p.WaitForExit();
-            MessageBox.Show("When setup has finished, restart the PC and open TMR Sound Booster again.", "TMR Sound Booster");
-        }
-        catch (Exception e) { MessageBox.Show(e.Message, "TMR Sound Booster"); }
-        finally { try { File.Delete(setup); } catch (Exception) { } }
-    }
-
     // Returns the engine's config folder, or null if the engine is not installed.
     // Uninstalling can leave the config folder behind, so its existence alone proves nothing.
     static string FindConfigFolder()
@@ -151,7 +303,7 @@ class SoundBooster : Form
     }
 
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
         Application.EnableVisualStyles();
         bool first;
@@ -167,11 +319,14 @@ class SoundBooster : Form
                 string dir = FindConfigFolder();
                 if (dir == null)
                 {
-                    InstallAudioEngine();
+                    MessageBox.Show("The audio engine (Equalizer APO) is not installed. Run TMR Sound Booster Setup again to install it.", "TMR Sound Booster");
                     return;
                 }
                 UseBoostConfig(dir);
-                Application.Run(new SoundBooster(dir));
+                bool hidden = Array.IndexOf(args, "--tray") >= 0;
+                if (!hidden && Settings.ShowSplash)
+                    using (SplashScreen splash = new SplashScreen()) splash.ShowDialog();
+                Application.Run(new SoundBooster(dir, hidden));
             }
             catch (Exception e) { MessageBox.Show(e.Message, "TMR Sound Booster"); }
         }
